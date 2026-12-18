@@ -957,6 +957,22 @@ static void emit_store(BcEmitter *emitter, SourceSite site, Ir destination, Ir e
 	ir_set_stack_top(emitter, slot_checkpoint);
 }
 
+static void release_local_slots(Ir stat)
+{
+	if (stat->kind == IR_LOCAL)
+	{
+		stat->ir_local.slot = NO_SLOT;
+	}
+	else if (stat->kind == IR_MULTI_LOCAL)
+	{
+		IrArray locals = stat->ir_multi_local.locals;
+		for (u32 i = 0; i < locals.count; ++i)
+		{
+			locals.items[i]->ir_local.slot = NO_SLOT;
+		}
+	}
+}
+
 static void emit_stat(BcEmitter *emitter, Ir stat)
 {
 	switch (stat->kind)
@@ -1045,6 +1061,12 @@ static void emit_stat(BcEmitter *emitter, Ir stat)
 				{
 					emit_stat(emitter, stats.items[i]);
 				}
+			}
+			// Deferred blocks are emitted once per exit path, so the block's
+			// locals must give up their slots when the block ends.
+			for (u32 i = 0; i < stats.count; ++i)
+			{
+				release_local_slots(stats.items[i]);
 			}
 			ir_set_stack_top(emitter, slot_checkpoint);
 		}
