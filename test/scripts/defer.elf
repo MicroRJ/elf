@@ -53,4 +53,16 @@ outer_result := outer(defer_state)
 test_assert(outer_result == 7)
 test_assert(defer_state.nested_trace == 110)
 
+local_state := {count = 0}
+defer_with_local := fun(state) {
+	defer {
+		next := state.count + 1
+		state.count = next
+	}
+	ret state.count
+}
+
+test_assert(defer_with_local(local_state) == 0)
+test_assert(local_state.count == 1)
+
 ret order * 100000 + value * 10000 + defer_state.side * 1000 + loop_log + defer_state.nested_trace
